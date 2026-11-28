@@ -108,7 +108,9 @@ pub async fn execute(
                     );
                 }
                 None => {
-                    println!("No cv-gh profile resolved; `gh` default active account will be used.");
+                    println!(
+                        "No cv-gh profile resolved; `gh` default active account will be used."
+                    );
                 }
             }
         }
