@@ -28,7 +28,9 @@ pub async fn execute(resolved: Option<&ResolvedProfile>, json: bool) -> Result<(
     let token_env =
         std::env::var_os("GITHUB_TOKEN").is_some() || std::env::var_os("GH_TOKEN").is_some();
     let profiles_path = profiles_config_path().ok();
-    let profiles_count = load_profiles_config().map(|c| c.profiles.len()).unwrap_or(0);
+    let profiles_count = load_profiles_config()
+        .map(|c| c.profiles.len())
+        .unwrap_or(0);
 
     if json {
         let payload = DoctorOutput {

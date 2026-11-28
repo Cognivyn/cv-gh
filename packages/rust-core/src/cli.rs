@@ -36,11 +36,7 @@ pub enum Commands {
     External(Vec<OsString>),
 }
 
-pub async fn run(
-    command: Commands,
-    resolved: Option<&ResolvedProfile>,
-    json: bool,
-) -> Result<i32> {
+pub async fn run(command: Commands, resolved: Option<&ResolvedProfile>, json: bool) -> Result<i32> {
     match command {
         Commands::Init(args) => {
             commands::init::execute(args).await?;
