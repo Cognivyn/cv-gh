@@ -52,11 +52,7 @@ pub struct EvidenceSummary {
     pub clean: bool,
 }
 
-pub async fn execute(
-    args: PrArgs,
-    resolved: Option<&ResolvedProfile>,
-    json: bool,
-) -> Result<()> {
+pub async fn execute(args: PrArgs, resolved: Option<&ResolvedProfile>, json: bool) -> Result<()> {
     if let Some(action) = args.action {
         return match action {
             PrAction::Evidence(ev) => run_evidence(&ev.base, json),
@@ -187,10 +183,7 @@ fn run_verify(base: &str, cmd: Option<&str>, json: bool) -> Result<()> {
     let patch = git_diff_patch(base);
     let findings = scan_diff_for_secrets(&patch);
     if !findings.is_empty() {
-        bail!(
-            "secret scan failed: detected {}",
-            findings.join(", ")
-        );
+        bail!("secret scan failed: detected {}", findings.join(", "));
     }
     if let Some(command_str) = cmd {
         let status = if cfg!(windows) {

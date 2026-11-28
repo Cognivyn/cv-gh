@@ -121,10 +121,7 @@ fn run_catalog(
     resolved: Option<&ResolvedProfile>,
     global_json: bool,
 ) -> Result<()> {
-    let mut gh_args = vec![
-        "repo".to_string(),
-        "list".to_string(),
-    ];
+    let mut gh_args = vec!["repo".to_string(), "list".to_string()];
     if let Some(org) = &query.org {
         gh_args.push(org.clone());
     }
@@ -156,7 +153,11 @@ fn run_catalog(
     if let Some(path) = out_path {
         fs::write(path, &rendered)
             .with_context(|| format!("failed to write {}", path.display()))?;
-        println!("Exported {} repositories to {}", filtered.len(), path.display());
+        println!(
+            "Exported {} repositories to {}",
+            filtered.len(),
+            path.display()
+        );
     } else {
         println!("{rendered}");
     }
@@ -226,7 +227,9 @@ pub fn filter_repos(repos: &[RepoRecord], query: &RepoQueryArgs) -> Vec<RepoReco
 
 pub fn render_markdown_table(repos: &[RepoRecord], rate: Option<&RateLimitInfo>) -> String {
     let mut out = String::new();
-    out.push_str("| Repository | Visibility | Default Branch | Last Pushed | Archived | Description |\n");
+    out.push_str(
+        "| Repository | Visibility | Default Branch | Last Pushed | Archived | Description |\n",
+    );
     out.push_str("| :--- | :--- | :--- | :--- | :--- | :--- |\n");
     for r in repos {
         let vis = if r.is_private { "Private" } else { "Public" };

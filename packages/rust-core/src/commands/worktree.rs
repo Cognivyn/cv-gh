@@ -120,7 +120,11 @@ pub async fn execute(args: WorktreeArgs, json: bool) -> Result<()> {
         WorktreeAction::Merge(m) => {
             let wt_dir = worktree_dir_for_task(&m.task)?;
             if !wt_dir.exists() {
-                bail!("worktree for task '{}' not found at {}", m.task, wt_dir.display());
+                bail!(
+                    "worktree for task '{}' not found at {}",
+                    m.task,
+                    wt_dir.display()
+                );
             }
             if let Some(test_cmd) = &m.test {
                 let status = if cfg!(windows) {
@@ -194,7 +198,13 @@ fn worktree_dir_for_task(task: &str) -> Result<PathBuf> {
         .context("cannot determine parent directory of repository")?;
     let safe_task: String = task
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '-'
+            }
+        })
         .collect();
     Ok(parent.join(".cv-gh-worktrees").join(safe_task))
 }
