@@ -49,6 +49,32 @@ pub fn exec_gh_passthrough(args: &[OsString], resolved: Option<&ResolvedProfile>
     Ok(status.code().unwrap_or(1))
 }
 
+/// Runs `gh <args...>` capturing stdout; injects `GH_TOKEN` for the resolved profile.
+pub fn capture_gh(args: &[String], resolved: Option<&ResolvedProfile>) -> Result<String> {
+    let mut cmd = Command::new("gh");
+    cmd.args(args);
+    if let Some(res) = resolved {
+        if res.profile.provider != Provider::Github {
+            bail!(
+                "profile '{}' uses provider '{}', which is not supported by `gh`",
+                res.name,
+                res.profile.provider
+            );
+        }
+        let token = resolve_gh_token(&res.profile.user)?;
+        cmd.env("GH_TOKEN", token);
+    }
+    let output = cmd.output().context("failed to execute `gh`")?;
+    if !output.status.success() {
+        bail!(
+            "gh {} failed: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).to_string())
+}
+
 /// Executes `git <args...>` with per-profile SSH key (`GIT_SSH_COMMAND`) or HTTPS token routing.
 pub fn exec_git_passthrough(args: &[OsString], resolved: Option<&ResolvedProfile>) -> Result<i32> {
     let mut command = Command::new("git");

@@ -37,6 +37,7 @@ See the [usage guide](docs/usage.md) for installation choices, GitHub authentica
 - `cv-gh pr` / `cv-gh pr evidence` / `cv-gh pr verify` — profile-aware PR creation, evidence tables, and pre-flight secret/test verification.
 - `cv-gh repo catalog|export` — paginated multi-account repository discovery and Markdown/JSON inventory export.
 - `cv-gh worktree spawn|list|merge|prune` — isolated git worktree coordinator for parallel agent swarms.
+- `cv-gh runner switch|list|status|targets` — switch the Actions runner by updating a repo variable (`CI_RUNNER` by default), single repo or org-wide.
 - `cv-gh release <tag>` — profile-aware release creation.
 
 Run `cv-gh --help` or `cv-gh <command> --help` for all options.
