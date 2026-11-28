@@ -1,6 +1,9 @@
-use anyhow::{Context, Result};
+use anyhow::{bail, Result};
 use clap::Args;
-use std::process::Command;
+use std::ffi::OsString;
+
+use crate::config::ResolvedProfile;
+use crate::router;
 
 #[derive(Args, Debug)]
 pub struct PrArgs {
@@ -12,23 +15,23 @@ pub struct PrArgs {
     pub draft: bool,
 }
 
-pub async fn execute(args: PrArgs) -> Result<()> {
-    let mut command = Command::new("gh");
-    command.arg("pr").arg("create");
+pub async fn execute(args: PrArgs, resolved: Option<&ResolvedProfile>) -> Result<()> {
+    let mut gh_args: Vec<OsString> = vec!["pr".into(), "create".into()];
     if let Some(title) = args.title {
-        command.args(["--title", &title]);
+        gh_args.push("--title".into());
+        gh_args.push(title.into());
     }
     if let Some(body) = args.body {
-        command.args(["--body", &body]);
+        gh_args.push("--body".into());
+        gh_args.push(body.into());
     }
     if args.draft {
-        command.arg("--draft");
+        gh_args.push("--draft".into());
     }
-    let status = command
-        .status()
-        .context("GitHub CLI (gh) is required for `cv-gh pr`")?;
-    if !status.success() {
-        anyhow::bail!("gh pr create failed with {}", status);
+
+    let code = router::exec_gh_passthrough(&gh_args, resolved)?;
+    if code != 0 {
+        bail!("gh pr create failed with exit code {}", code);
     }
     Ok(())
 }

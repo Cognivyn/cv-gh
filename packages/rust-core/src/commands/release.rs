@@ -1,6 +1,9 @@
-use anyhow::{Context, Result};
+use anyhow::{bail, Result};
 use clap::Args;
-use std::process::Command;
+use std::ffi::OsString;
+
+use crate::config::ResolvedProfile;
+use crate::router;
 
 #[derive(Args, Debug)]
 pub struct ReleaseArgs {
@@ -11,20 +14,20 @@ pub struct ReleaseArgs {
     pub notes: Option<String>,
 }
 
-pub async fn execute(args: ReleaseArgs) -> Result<()> {
-    let mut command = Command::new("gh");
-    command.args(["release", "create", &args.tag]);
+pub async fn execute(args: ReleaseArgs, resolved: Option<&ResolvedProfile>) -> Result<()> {
+    let mut gh_args: Vec<OsString> = vec!["release".into(), "create".into(), args.tag.into()];
     if let Some(title) = args.title {
-        command.args(["--title", &title]);
+        gh_args.push("--title".into());
+        gh_args.push(title.into());
     }
     if let Some(notes) = args.notes {
-        command.args(["--notes", &notes]);
+        gh_args.push("--notes".into());
+        gh_args.push(notes.into());
     }
-    let status = command
-        .status()
-        .context("GitHub CLI (gh) is required for `cv-gh release`")?;
-    if !status.success() {
-        anyhow::bail!("gh release create failed with {}", status);
+
+    let code = router::exec_gh_passthrough(&gh_args, resolved)?;
+    if code != 0 {
+        bail!("gh release create failed with exit code {}", code);
     }
     Ok(())
 }
