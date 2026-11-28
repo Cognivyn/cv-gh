@@ -6,9 +6,26 @@ cd "$root_dir"
 
 cargo build --release -p cv-gh
 mkdir -p dist
-archive="dist/cv-gh-$(rustc -vV | awk '/host:/{print $2}').tar.gz"
-if [[ "$(uname -s)" == "Darwin" ]]; then
-  archive="dist/cv-gh-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m).tar.gz"
-fi
-tar -czf "$archive" -C target/release cv-gh
-echo "Created $archive"
+
+os=$(uname -s)
+arch=$(uname -m)
+binary="cv-gh"
+
+case "${os}-${arch}" in
+  Linux-x86_64)
+    artifact="cv-gh-linux-x86_64.tar.gz"
+    ;;
+  Darwin-arm64|Darwin-aarch64)
+    artifact="cv-gh-darwin-aarch64.tar.gz"
+    ;;
+  MINGW*-x86_64|MSYS*-x86_64|CYGWIN*-x86_64)
+    artifact="cv-gh-windows-x86_64.tar.gz"
+    binary="cv-gh.exe"
+    ;;
+  *)
+    artifact="cv-gh-$(rustc -vV | awk '/host:/{print $2}').tar.gz"
+    ;;
+esac
+
+tar -czf "dist/${artifact}" -C target/release "${binary}"
+echo "Created dist/${artifact}"
