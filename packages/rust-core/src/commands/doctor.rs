@@ -17,7 +17,9 @@ pub async fn execute(resolved: Option<&ResolvedProfile>) -> Result<()> {
     );
 
     if let Ok(path) = profiles_config_path() {
-        let count = load_profiles_config().map(|c| c.profiles.len()).unwrap_or(0);
+        let count = load_profiles_config()
+            .map(|c| c.profiles.len())
+            .unwrap_or(0);
         println!("- Profiles ({}): {} configured", path.display(), count);
     }
 

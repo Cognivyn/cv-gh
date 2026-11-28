@@ -27,10 +27,7 @@ pub fn resolve_gh_token(user: &str) -> Result<String> {
 }
 
 /// Executes `gh <args...>` as a child process with `GH_TOKEN` scoped strictly to that process.
-pub fn exec_gh_passthrough(
-    args: &[OsString],
-    resolved: Option<&ResolvedProfile>,
-) -> Result<i32> {
+pub fn exec_gh_passthrough(args: &[OsString], resolved: Option<&ResolvedProfile>) -> Result<i32> {
     let mut command = Command::new("gh");
     command.args(args);
 
@@ -53,10 +50,7 @@ pub fn exec_gh_passthrough(
 }
 
 /// Executes `git <args...>` with per-profile SSH key (`GIT_SSH_COMMAND`) or HTTPS token routing.
-pub fn exec_git_passthrough(
-    args: &[OsString],
-    resolved: Option<&ResolvedProfile>,
-) -> Result<i32> {
+pub fn exec_git_passthrough(args: &[OsString], resolved: Option<&ResolvedProfile>) -> Result<i32> {
     let mut command = Command::new("git");
     command.args(args);
 
