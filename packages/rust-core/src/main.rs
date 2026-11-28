@@ -1,15 +1,41 @@
 use clap::Parser;
+use std::process::ExitCode;
+
 mod cli;
 mod commands;
+mod config;
+mod router;
 
 #[derive(Parser, Debug)]
 #[command(author, version, about, long_about = None)]
 struct Cli {
+    /// Account/provider profile from ~/.config/cv-gh/profiles.toml
+    #[arg(long = "as", global = true, value_name = "PROFILE")]
+    profile: Option<String>,
+
     #[command(subcommand)]
     command: cli::Commands,
 }
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    cli::run(Cli::parse().command).await
+async fn main() -> ExitCode {
+    let parsed = Cli::parse();
+    let env_profile = std::env::var("CV_GH_PROFILE").ok();
+    let explicit = parsed.profile.as_deref().or(env_profile.as_deref());
+
+    let resolved = match config::resolve_profile(explicit) {
+        Ok(r) => r,
+        Err(err) => {
+            eprintln!("cv-gh: {err:#}");
+            return ExitCode::from(1);
+        }
+    };
+
+    match cli::run(parsed.command, resolved.as_ref()).await {
+        Ok(code) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
+        Err(err) => {
+            eprintln!("cv-gh: {err:#}");
+            ExitCode::from(1)
+        }
+    }
 }
