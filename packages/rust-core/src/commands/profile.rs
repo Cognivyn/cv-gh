@@ -1,8 +1,9 @@
 use anyhow::{Context, Result};
 use clap::{Args, Subcommand};
+use serde::Serialize;
 use std::fs;
 
-use crate::config::{load_profiles_config, profiles_config_path, ResolvedProfile};
+use crate::config::{load_profiles_config, profiles_config_path, Provider, ResolvedProfile};
 
 #[derive(Args, Debug)]
 pub struct ProfileArgs {
@@ -20,11 +21,48 @@ pub enum ProfileAction {
     Init,
 }
 
-pub async fn execute(args: ProfileArgs, resolved: Option<&ResolvedProfile>) -> Result<()> {
+#[derive(Serialize)]
+struct ProfileListItem<'a> {
+    name: &'a str,
+    provider: Provider,
+    user: &'a str,
+    match_owners: &'a [String],
+    default: bool,
+}
+
+#[derive(Serialize)]
+struct ProfileWhichOutput<'a> {
+    resolved: bool,
+    profile: Option<&'a str>,
+    provider: Option<Provider>,
+    user: Option<&'a str>,
+    source: Option<String>,
+}
+
+pub async fn execute(
+    args: ProfileArgs,
+    resolved: Option<&ResolvedProfile>,
+    json: bool,
+) -> Result<()> {
     match args.action {
         ProfileAction::List => {
             let path = profiles_config_path()?;
             let cfg = load_profiles_config()?;
+            if json {
+                let items: Vec<ProfileListItem<'_>> = cfg
+                    .profiles
+                    .iter()
+                    .map(|(name, prof)| ProfileListItem {
+                        name: name.as_str(),
+                        provider: prof.provider,
+                        user: prof.user.as_str(),
+                        match_owners: &prof.match_owners,
+                        default: cfg.default.as_deref() == Some(name.as_str()),
+                    })
+                    .collect();
+                println!("{}", serde_json::to_string_pretty(&items)?);
+                return Ok(());
+            }
             if cfg.profiles.is_empty() {
                 println!(
                     "No profiles configured ({}). Run `cv-gh profile init` to create a starter file.",
@@ -41,21 +79,50 @@ pub async fn execute(args: ProfileArgs, resolved: Option<&ResolvedProfile>) -> R
                 );
             }
         }
-        ProfileAction::Which => match resolved {
-            Some(res) => {
-                println!(
-                    "profile={} provider={} user={} (via {})",
-                    res.name, res.profile.provider, res.profile.user, res.source
-                );
+        ProfileAction::Which => {
+            if json {
+                let payload = match resolved {
+                    Some(res) => ProfileWhichOutput {
+                        resolved: true,
+                        profile: Some(res.name.as_str()),
+                        provider: Some(res.profile.provider),
+                        user: Some(res.profile.user.as_str()),
+                        source: Some(res.source.to_string()),
+                    },
+                    None => ProfileWhichOutput {
+                        resolved: false,
+                        profile: None,
+                        provider: None,
+                        user: None,
+                        source: None,
+                    },
+                };
+                println!("{}", serde_json::to_string_pretty(&payload)?);
+                return Ok(());
             }
-            None => {
-                println!("No cv-gh profile resolved; `gh` default active account will be used.");
+            match resolved {
+                Some(res) => {
+                    println!(
+                        "profile={} provider={} user={} (via {})",
+                        res.name, res.profile.provider, res.profile.user, res.source
+                    );
+                }
+                None => {
+                    println!("No cv-gh profile resolved; `gh` default active account will be used.");
+                }
             }
-        },
+        }
         ProfileAction::Init => {
             let path = profiles_config_path()?;
             if path.exists() {
-                println!("{} already exists", path.display());
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::json!({ "created": false, "path": path.display().to_string() })
+                    );
+                } else {
+                    println!("{} already exists", path.display());
+                }
                 return Ok(());
             }
             if let Some(parent) = path.parent() {
@@ -73,7 +140,14 @@ match_owners = ["your-gh-username"]
 "#;
             fs::write(&path, template)
                 .with_context(|| format!("failed to write {}", path.display()))?;
-            println!("Created {}", path.display());
+            if json {
+                println!(
+                    "{}",
+                    serde_json::json!({ "created": true, "path": path.display().to_string() })
+                );
+            } else {
+                println!("Created {}", path.display());
+            }
         }
     }
     Ok(())
