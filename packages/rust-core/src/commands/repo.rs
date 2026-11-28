@@ -1,12 +1,11 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result};
 use clap::{Args, Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
-use std::process::Command;
 
-use crate::config::{Provider, ResolvedProfile};
+use crate::config::ResolvedProfile;
 use crate::router;
 
 #[derive(Args, Debug)]
@@ -133,7 +132,7 @@ fn run_catalog(
             .to_string(),
     ]);
 
-    let raw = run_gh_capture(&gh_args, resolved)?;
+    let raw = router::capture_gh(&gh_args, resolved)?;
     let repos: Vec<RepoRecord> =
         serde_json::from_str(&raw).context("failed to parse `gh repo list` JSON output")?;
     let filtered = filter_repos(&repos, query);
@@ -165,33 +164,8 @@ fn run_catalog(
     Ok(())
 }
 
-fn run_gh_capture(args: &[String], resolved: Option<&ResolvedProfile>) -> Result<String> {
-    let mut cmd = Command::new("gh");
-    cmd.args(args);
-    if let Some(res) = resolved {
-        if res.profile.provider != Provider::Github {
-            bail!(
-                "profile '{}' uses provider '{}', which is not supported by `cv-gh repo`",
-                res.name,
-                res.profile.provider
-            );
-        }
-        let token = router::resolve_gh_token(&res.profile.user)?;
-        cmd.env("GH_TOKEN", token);
-    }
-    let output = cmd.output().context("failed to execute `gh`")?;
-    if !output.status.success() {
-        bail!(
-            "gh {} failed: {}",
-            args.join(" "),
-            String::from_utf8_lossy(&output.stderr).trim()
-        );
-    }
-    Ok(String::from_utf8_lossy(&output.stdout).to_string())
-}
-
 fn fetch_rate_limit(resolved: Option<&ResolvedProfile>) -> Result<RateLimitInfo> {
-    let raw = run_gh_capture(
+    let raw = router::capture_gh(
         &[
             "api".to_string(),
             "rate_limit".to_string(),

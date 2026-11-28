@@ -158,6 +158,41 @@ pub fn parse_remote_owner(url: &str) -> Option<String> {
     None
 }
 
+/// Extracts the `(owner, repo)` pair from an SSH or HTTPS Git remote URL.
+pub fn parse_remote_repo(url: &str) -> Option<(String, String)> {
+    let trimmed = url.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    let path = if let Some(after_scheme) = trimmed
+        .strip_prefix("https://")
+        .or_else(|| trimmed.strip_prefix("http://"))
+        .or_else(|| trimmed.strip_prefix("ssh://"))
+    {
+        let mut parts = after_scheme.split('/');
+        let _host = parts.next()?;
+        format!("{}/{}", parts.next()?, parts.next()?)
+    } else if let Some((_, path)) = trimmed.split_once(':') {
+        path.to_string()
+    } else {
+        return None;
+    };
+
+    let mut segments = path.split('/');
+    let owner = segments.next()?.trim();
+    let repo = segments
+        .next()?
+        .trim()
+        .trim_end_matches('/')
+        .trim_end_matches(".git")
+        .trim_end_matches('/');
+    if owner.is_empty() || repo.is_empty() {
+        return None;
+    }
+    Some((owner.to_string(), repo.to_string()))
+}
+
 /// Reads `git remote get-url origin` in the current directory, returning `None` outside a repo.
 pub fn detect_origin_owner() -> Option<String> {
     let output = Command::new("git")
@@ -169,6 +204,19 @@ pub fn detect_origin_owner() -> Option<String> {
     }
     let url = String::from_utf8_lossy(&output.stdout);
     parse_remote_owner(&url)
+}
+
+/// Reads `git remote get-url origin` and returns `(owner, repo)`, or `None` outside a repo.
+pub fn detect_origin_repo() -> Option<(String, String)> {
+    let output = Command::new("git")
+        .args(["remote", "get-url", "origin"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let url = String::from_utf8_lossy(&output.stdout);
+    parse_remote_repo(&url)
 }
 
 /// Pure profile resolution used by both runtime execution and unit tests.
@@ -303,6 +351,24 @@ mod tests {
             Some("ClientOrg")
         );
         assert_eq!(parse_remote_owner(""), None);
+    }
+
+    #[test]
+    fn parses_owner_repo_pairs() {
+        assert_eq!(
+            parse_remote_repo("git@github.com:Cognivyn/cv-gh.git"),
+            Some(("Cognivyn".to_string(), "cv-gh".to_string()))
+        );
+        assert_eq!(
+            parse_remote_repo("https://github.com/atssj/prj-building-mart.git"),
+            Some(("atssj".to_string(), "prj-building-mart".to_string()))
+        );
+        assert_eq!(
+            parse_remote_repo("ssh://git@github.com/ClientOrg/portal.git"),
+            Some(("ClientOrg".to_string(), "portal".to_string()))
+        );
+        assert_eq!(parse_remote_repo(""), None);
+        assert_eq!(parse_remote_repo("not a url"), None);
     }
 
     #[test]

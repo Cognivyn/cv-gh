@@ -108,6 +108,41 @@ cv-gh release v0.1.0 --title "cv-gh v0.1.0" --notes "Initial release."
 
 The command delegates to `gh release create`. Ensure the tag exists and that your GitHub identity can create releases.
 
+## Switch the Actions runner
+
+`cv-gh runner` updates a repository Actions variable (default `CI_RUNNER`) that workflows can reference via `runs-on: ${{ vars.CI_RUNNER }}`.
+
+List the built-in presets:
+
+```sh
+cv-gh runner targets
+```
+
+Check the current value for the repository in the current directory:
+
+```sh
+cv-gh runner status
+# or explicitly:
+cv-gh runner status --repo owner/repo
+```
+
+Switch a single repository (add `--dry-run` to preview):
+
+```sh
+cv-gh runner switch self-hosted --repo owner/repo
+cv-gh runner switch blacksmith-2404            # preset name
+cv-gh runner switch "[self-hosted, gpu]"       # custom labels, verbatim
+```
+
+Switch every active repo in an org (prompts for confirmation; use `--yes` to skip, `--limit N` to cap):
+
+```sh
+cv-gh runner switch ubuntu-latest --org Cognivyn
+cv-gh runner switch self-hosted --org Cognivyn --yes --limit 50
+```
+
+Use a different variable name with `--variable`, and `--json` for machine-readable output. Requires a GitHub identity with Actions variable write access on the target repos.
+
 ## Develop locally
 
 From the repository root:

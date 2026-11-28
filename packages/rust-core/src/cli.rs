@@ -25,6 +25,7 @@ pub enum Commands {
     Release(commands::release::ReleaseArgs),
     Profile(commands::profile::ProfileArgs),
     Repo(commands::repo::RepoArgs),
+    Runner(commands::runner::RunnerArgs),
     Worktree(commands::worktree::WorktreeArgs),
     /// Run `git` with per-profile SSH/HTTPS routing
     Git(GitArgs),
@@ -57,6 +58,7 @@ pub async fn run(command: Commands, resolved: Option<&ResolvedProfile>, json: bo
             Ok(0)
         }
         Commands::Repo(args) => commands::repo::execute(args, resolved, json).await,
+        Commands::Runner(args) => commands::runner::execute(args, resolved, json).await,
         Commands::Worktree(args) => {
             commands::worktree::execute(args, json).await?;
             Ok(0)
