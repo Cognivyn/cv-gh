@@ -36,7 +36,11 @@ pub enum Commands {
     External(Vec<OsString>),
 }
 
-pub async fn run(command: Commands, resolved: Option<&ResolvedProfile>) -> Result<i32> {
+pub async fn run(
+    command: Commands,
+    resolved: Option<&ResolvedProfile>,
+    json: bool,
+) -> Result<i32> {
     match command {
         Commands::Init(args) => {
             commands::init::execute(args).await?;
@@ -51,7 +55,7 @@ pub async fn run(command: Commands, resolved: Option<&ResolvedProfile>) -> Resul
             Ok(0)
         }
         Commands::Profile(args) => {
-            commands::profile::execute(args, resolved).await?;
+            commands::profile::execute(args, resolved, json).await?;
             Ok(0)
         }
         Commands::Git(args) => router::exec_git_passthrough(&args.args, resolved),
@@ -60,11 +64,11 @@ pub async fn run(command: Commands, resolved: Option<&ResolvedProfile>) -> Resul
             Ok(0)
         }
         Commands::Doctor => {
-            commands::doctor::execute(resolved).await?;
+            commands::doctor::execute(resolved, json).await?;
             Ok(0)
         }
         Commands::Status => {
-            commands::status::execute().await?;
+            commands::status::execute(json).await?;
             Ok(0)
         }
         Commands::External(args) => router::exec_gh_passthrough(&args, resolved),
