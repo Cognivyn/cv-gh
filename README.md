@@ -1,6 +1,11 @@
 # cv-gh
 
-`cv-gh` is a cross-platform CLI for common GitHub and repository workflows.
+[![CI](https://github.com/Cognivyn/cv-gh/actions/workflows/ci.yml/badge.svg)](https://github.com/Cognivyn/cv-gh/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+> **Open-sourced by [Cognivyn Infrasys LLP](https://github.com/Cognivyn)** — an agent-native, stateless multi-account router and workflow CLI for GitHub (`gh`) and `git`.
+
+`cv-gh` acts like an **OpenRouter for Git providers**: it resolves the right account profile from `--as`, `.cv-gh.toml`, or `git remote`, and injects `GH_TOKEN` / `GIT_SSH_COMMAND` strictly into the child process — never mutating global `gh auth` state.
 
 ## Install
 
@@ -10,23 +15,28 @@ With Rust:
 cargo install --path packages/rust-core
 ```
 
-With npm after a release is published:
+With npm / Bun after a release is published:
 
 ```sh
 npm install -g @cognivyn/cv-gh
+# or
+bun add -g @cognivyn/cv-gh
 ```
 
 See the [usage guide](docs/usage.md) for installation choices, GitHub authentication, daily workflows, and troubleshooting.
 
 ## Commands
 
-- `cv-gh init` creates a `.cv-gh.toml` project config.
-- `cv-gh status` prints Git status.
-- `cv-gh doctor` checks local Git and GitHub token configuration without printing secrets.
-- `cv-gh pr` delegates pull request creation to the authenticated `gh` CLI.
-- `cv-gh release <tag>` delegates release creation to `gh`.
+- `cv-gh profile init|list|which` — manage and inspect multi-account profiles (`~/.config/cv-gh/profiles.toml`).
+- `cv-gh --as <profile> <any gh args...>` — stateless passthrough to `gh` with per-process `GH_TOKEN` injection.
+- `cv-gh git <args...>` / `cv-gh credential-helper` — per-profile SSH key (`GIT_SSH_COMMAND`) and HTTPS credential routing.
+- `cv-gh --json <command>` — machine-readable JSON output for AI agents (`profile`, `doctor`, `status`).
+- `cv-gh init` — creates a `.cv-gh.toml` project config.
+- `cv-gh status` — prints Git status.
+- `cv-gh doctor` — checks local Git, `gh`, and profile configuration without printing secrets.
+- `cv-gh pr` / `cv-gh release <tag>` — profile-aware PR and release creation.
 
-Run `cv-gh --help` or `cv-gh <command> --help` for all options. `cv-gh pr` and `cv-gh release` require GitHub CLI authentication via `gh auth login`.
+Run `cv-gh --help` or `cv-gh <command> --help` for all options.
 
 ## Development
 
@@ -36,3 +46,12 @@ cargo test --workspace
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cd packages/node-wrapper && npm install --ignore-scripts --no-package-lock && npm test
 ```
+
+## Contributing & Security
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and PR guidelines.
+- See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+
+---
+
+Built & open-sourced under the [MIT License](LICENSE) by **Cognivyn Infrasys LLP**.
