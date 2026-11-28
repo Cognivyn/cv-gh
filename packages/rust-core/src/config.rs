@@ -100,8 +100,8 @@ pub fn load_profiles_config() -> Result<ProfilesConfig> {
     if !path.exists() {
         return Ok(ProfilesConfig::default());
     }
-    let raw = fs::read_to_string(&path)
-        .with_context(|| format!("failed to read {}", path.display()))?;
+    let raw =
+        fs::read_to_string(&path).with_context(|| format!("failed to read {}", path.display()))?;
     toml::from_str(&raw).with_context(|| format!("failed to parse {}", path.display()))
 }
 
@@ -219,9 +219,11 @@ pub fn resolve_profile_from_inputs(
     }
 
     if let Some(name) = configs.default.as_deref() {
-        let profile = configs.profiles.get(name).cloned().with_context(|| {
-            format!("default profile '{name}' not found in profiles.toml")
-        })?;
+        let profile = configs
+            .profiles
+            .get(name)
+            .cloned()
+            .with_context(|| format!("default profile '{name}' not found in profiles.toml"))?;
         return Ok(Some(ResolvedProfile {
             name: name.to_string(),
             profile,
@@ -248,7 +250,12 @@ pub fn resolve_profile(explicit: Option<&str>) -> Result<Option<ResolvedProfile>
     let cwd = std::env::current_dir().context("failed to read current working directory")?;
     let repo_cfg = load_repo_config(&cwd)?;
     let remote_owner = detect_origin_owner();
-    resolve_profile_from_inputs(&configs, explicit, repo_cfg.as_ref(), remote_owner.as_deref())
+    resolve_profile_from_inputs(
+        &configs,
+        explicit,
+        repo_cfg.as_ref(),
+        remote_owner.as_deref(),
+    )
 }
 
 #[cfg(test)]
@@ -306,9 +313,10 @@ mod tests {
             provider: None,
         };
 
-        let by_flag = resolve_profile_from_inputs(&cfg, Some("cognivyn"), Some(&repo), Some("ClientOrg"))
-            .unwrap()
-            .unwrap();
+        let by_flag =
+            resolve_profile_from_inputs(&cfg, Some("cognivyn"), Some(&repo), Some("ClientOrg"))
+                .unwrap()
+                .unwrap();
         assert_eq!(by_flag.name, "cognivyn");
         assert_eq!(by_flag.source, ResolutionSource::Flag);
 
