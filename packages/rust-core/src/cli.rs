@@ -24,6 +24,8 @@ pub enum Commands {
     Pr(commands::pr::PrArgs),
     Release(commands::release::ReleaseArgs),
     Profile(commands::profile::ProfileArgs),
+    Repo(commands::repo::RepoArgs),
+    Worktree(commands::worktree::WorktreeArgs),
     /// Run `git` with per-profile SSH/HTTPS routing
     Git(GitArgs),
     /// Git credential helper for seamless multi-account HTTPS auth
@@ -43,7 +45,7 @@ pub async fn run(command: Commands, resolved: Option<&ResolvedProfile>, json: bo
             Ok(0)
         }
         Commands::Pr(args) => {
-            commands::pr::execute(args, resolved).await?;
+            commands::pr::execute(args, resolved, json).await?;
             Ok(0)
         }
         Commands::Release(args) => {
@@ -52,6 +54,11 @@ pub async fn run(command: Commands, resolved: Option<&ResolvedProfile>, json: bo
         }
         Commands::Profile(args) => {
             commands::profile::execute(args, resolved, json).await?;
+            Ok(0)
+        }
+        Commands::Repo(args) => commands::repo::execute(args, resolved, json).await,
+        Commands::Worktree(args) => {
+            commands::worktree::execute(args, json).await?;
             Ok(0)
         }
         Commands::Git(args) => router::exec_git_passthrough(&args.args, resolved),
