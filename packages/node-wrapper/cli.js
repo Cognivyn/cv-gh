@@ -21,7 +21,8 @@ function main() {
   const binary = findBinary();
   if (!binary) {
     console.error(`cv-gh binary not found for ${process.platform}-${process.arch}.`);
-    console.error('Reinstall the package or install the Rust binary with `cargo install cv-gh`.');
+    console.error(`If postinstall was skipped (npm/bun), run: node "${path.join(__dirname, 'install.js')}"`);
+    console.error('Or install the Rust binary with `cargo install cv-gh`.');
     process.exitCode = 1;
     return;
   }

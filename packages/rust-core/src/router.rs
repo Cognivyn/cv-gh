@@ -56,7 +56,8 @@ pub fn exec_git_passthrough(args: &[OsString], resolved: Option<&ResolvedProfile
 
     if let Some(res) = resolved {
         if let Some(ssh_key) = &res.profile.ssh_key {
-            let ssh_cmd = format!("ssh -i {} -o IdentitiesOnly=yes", ssh_key);
+            let escaped = ssh_key.replace('\'', "'\\''");
+            let ssh_cmd = format!("ssh -i '{}' -o IdentitiesOnly=yes", escaped);
             command.env("GIT_SSH_COMMAND", ssh_cmd);
         } else if res.profile.provider == Provider::Github {
             // Expose the resolved profile so `cv-gh credential-helper` (if configured) picks it up.
